@@ -8,14 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.RequiredArgsConstructor;
 
-//LoanApplication (edu.Loan.Application.entity)
-//
-//@Entity mapped to table loan_applications.
-//
-//Fields: id (Long, auto-increment primary key), applicantName (String), loanAmount (Double), 
-//monthlyIncome (Double), status (String).
 @Entity
 @Data
 @Builder
@@ -29,6 +22,5 @@ public class Loan {
 	private Double loanAmount;
 	private Double monthlyIncome;
 	private String status;
-	
-	
+
 }

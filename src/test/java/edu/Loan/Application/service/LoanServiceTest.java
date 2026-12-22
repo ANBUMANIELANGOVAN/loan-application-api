@@ -1,5 +1,11 @@
 package edu.Loan.Application.service;
 
+import static org.mockito.ArgumentMatchers.anyString;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -133,7 +139,7 @@ class LoanServiceTest {
 	}
 
 	@Test
-	void getAllLoans_shouldReturnListOfLoanResponses() {
+	void getAllLoans_shouldReturnPaginatedLoans_whenStatusIsNull() {
 		// 1. ARRANGE
 		Loan loan1 = new Loan();
 		loan1.setId(1L);
@@ -149,17 +155,50 @@ class LoanServiceTest {
 		loan2.setMonthlyIncome(40000.0);
 		loan2.setStatus("PENDING");
 
-		when(loanRepository.findAll()).thenReturn(List.of(loan1, loan2));
+		Pageable pageable = PageRequest.of(0, 5);
+		Page<Loan> loanPage = new PageImpl<>(List.of(loan1, loan2), pageable, 2);
+
+		when(loanRepository.findAll(pageable)).thenReturn(loanPage);
 
 		// 2. ACT
-		List<LoanResponseDTO> responses = loanService.getAllLoans();
+		Page<LoanResponseDTO> responses = loanService.getAllLoans(null, pageable);
 
 		// 3. ASSERT & VERIFY
-		assertEquals(2, responses.size());
-		assertEquals("Anbu", responses.get(0).getApplicantName());
-		assertEquals("PENDING", responses.get(1).getStatus());
+		assertEquals(2, responses.getTotalElements());
+		assertEquals(2, responses.getContent().size());
+		assertEquals("Anbu", responses.getContent().get(0).getApplicantName());
+		assertEquals("PENDING", responses.getContent().get(1).getStatus());
 
-		verify(loanRepository, times(1)).findAll();
+		verify(loanRepository, times(1)).findAll(pageable);
+		verify(loanRepository, never()).findByStatusIgnoreCase(anyString(), any(Pageable.class));
+	}
+
+	@Test
+	void getAllLoans_shouldReturnFilteredPaginatedLoans_whenStatusIsProvided() {
+		// 1. ARRANGE
+		Loan loan1 = new Loan();
+		loan1.setId(1L);
+		loan1.setApplicantName("Anbu");
+		loan1.setLoanAmount(100000.0);
+		loan1.setMonthlyIncome(50000.0);
+		loan1.setStatus("APPROVED");
+
+		Pageable pageable = PageRequest.of(0, 5);
+		Page<Loan> loanPage = new PageImpl<>(List.of(loan1), pageable, 1);
+
+		// Passing " approved " below also proves LoanService trims whitespace!
+		when(loanRepository.findByStatusIgnoreCase("approved", pageable)).thenReturn(loanPage);
+
+		// 2. ACT
+		Page<LoanResponseDTO> responses = loanService.getAllLoans("  approved  ", pageable);
+
+		// 3. ASSERT & VERIFY
+		assertEquals(1, responses.getTotalElements());
+		assertEquals(1, responses.getContent().size());
+		assertEquals("APPROVED", responses.getContent().get(0).getStatus());
+
+		verify(loanRepository, times(1)).findByStatusIgnoreCase("approved", pageable);
+		verify(loanRepository, never()).findAll(any(Pageable.class));
 	}
 
 	@Test

@@ -1,8 +1,7 @@
 package edu.Loan.Application.service;
 
-import java.util.ArrayList;
-import java.util.List;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import edu.Loan.Application.dto.LoanRequestDTO;
@@ -27,13 +26,16 @@ public class LoanService {
 		return mapToResponse(saved);
 	}
 
-	public List<LoanResponseDTO> getAllLoans() {
-		List<Loan> all = loanRepository.findAll();
-		List<LoanResponseDTO> allResponse = new ArrayList<>();
-		for (Loan loan : all) {
-			allResponse.add(mapToResponse(loan));
+	public Page<LoanResponseDTO> getAllLoans(String status, Pageable pageable) {
+		Page<Loan> loanPage;
+
+		if (status != null && !status.isBlank()) {
+			loanPage = loanRepository.findByStatusIgnoreCase(status.trim(), pageable);
+		} else {
+			loanPage = loanRepository.findAll(pageable);
 		}
-		return allResponse;
+
+		return loanPage.map(this::mapToResponse);
 	}
 
 	public LoanResponseDTO getLoanById(Long id) {
