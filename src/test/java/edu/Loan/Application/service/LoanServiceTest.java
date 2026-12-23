@@ -170,7 +170,7 @@ class LoanServiceTest {
 		assertEquals("PENDING", responses.getContent().get(1).getStatus());
 
 		verify(loanRepository, times(1)).findAll(pageable);
-		verify(loanRepository, never()).findByStatusIgnoreCase(anyString(), any(Pageable.class));
+		verify(loanRepository, never()).findByStatus(anyString(), any(Pageable.class));
 	}
 
 	@Test
@@ -185,9 +185,7 @@ class LoanServiceTest {
 
 		Pageable pageable = PageRequest.of(0, 5);
 		Page<Loan> loanPage = new PageImpl<>(List.of(loan1), pageable, 1);
-
-		// Passing " approved " below also proves LoanService trims whitespace!
-		when(loanRepository.findByStatusIgnoreCase("approved", pageable)).thenReturn(loanPage);
+		when(loanRepository.findByStatus("APPROVED", pageable)).thenReturn(loanPage);
 
 		// 2. ACT
 		Page<LoanResponseDTO> responses = loanService.getAllLoans("  approved  ", pageable);
@@ -197,7 +195,7 @@ class LoanServiceTest {
 		assertEquals(1, responses.getContent().size());
 		assertEquals("APPROVED", responses.getContent().get(0).getStatus());
 
-		verify(loanRepository, times(1)).findByStatusIgnoreCase("approved", pageable);
+		verify(loanRepository, times(1)).findByStatus("APPROVED", pageable);
 		verify(loanRepository, never()).findAll(any(Pageable.class));
 	}
 

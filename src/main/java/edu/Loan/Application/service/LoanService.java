@@ -30,12 +30,13 @@ public class LoanService {
 		Page<Loan> loanPage;
 
 		if (status != null && !status.isBlank()) {
-			loanPage = loanRepository.findByStatusIgnoreCase(status.trim(), pageable);
+			loanPage = loanRepository.findByStatus(status.trim().toUpperCase(), pageable);
 		} else {
 			loanPage = loanRepository.findAll(pageable);
 		}
 
 		return loanPage.map(this::mapToResponse);
+
 	}
 
 	public LoanResponseDTO getLoanById(Long id) {
