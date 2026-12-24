@@ -1,5 +1,9 @@
 package edu.Loan.Application.controller;
-
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import edu.Loan.Application.dto.LoanStatusUpdateDTO;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -137,5 +141,91 @@ class LoanControllerTest {
 				.andExpect(jsonPath("$.totalElements").value(1));
 
 		verify(loanService, times(1)).getAllLoans(eq("approved"), any(Pageable.class));
+	}
+	@Test
+	void updateLoanStatus_shouldReturn200_whenStatusIsValid() throws Exception {
+		LoanResponseDTO updatedResponse = LoanResponseDTO.builder()
+				.id(1L)
+				.applicantName("Anbu")
+				.loanAmount(200000.0)
+				.status("APPROVED")
+				.build();
+
+		when(loanService.updateLoanStatus(eq(1L), any(LoanStatusUpdateDTO.class)))
+				.thenReturn(updatedResponse);
+
+		String validStatusJson = """
+				{
+				  "status": "APPROVED"
+				}
+				""";
+
+		mockMvc.perform(patch("/api/loans/1/status")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(validStatusJson))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(1))
+				.andExpect(jsonPath("$.status").value("APPROVED"));
+
+		verify(loanService, times(1)).updateLoanStatus(eq(1L), any(LoanStatusUpdateDTO.class));
+	}
+
+	@Test
+	void updateLoanStatus_shouldReturn400_whenStatusFailsPatternValidation() throws Exception {
+		String invalidStatusJson = """
+				{
+				  "status": "CANCELLED"
+				}
+				""";
+
+		mockMvc.perform(patch("/api/loans/1/status")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(invalidStatusJson))
+				.andExpect(status().isBadRequest());
+
+		// @Pattern must block invalid status BEFORE LoanService is ever called
+		verify(loanService, never()).updateLoanStatus(any(), any(LoanStatusUpdateDTO.class));
+	}
+
+	@Test
+	void updateLoanStatus_shouldReturn404_whenLoanDoesNotExist() throws Exception {
+		when(loanService.updateLoanStatus(eq(99L), any(LoanStatusUpdateDTO.class)))
+				.thenThrow(new LoanNotFoundException("Loan not found with id: 99"));
+
+		// Send a VALID status so @Valid passes and reaches LoanService
+		String validStatusJson = """
+				{
+				  "status": "REJECTED"
+				}
+				""";
+
+		mockMvc.perform(patch("/api/loans/99/status")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(validStatusJson))
+				.andExpect(status().isNotFound());
+
+		verify(loanService, times(1)).updateLoanStatus(eq(99L), any(LoanStatusUpdateDTO.class));
+	}
+
+	@Test
+	void deleteLoan_shouldReturn204_whenLoanExists() throws Exception {
+		doNothing().when(loanService).deleteLoan(1L);
+
+		mockMvc.perform(delete("/api/loans/1"))
+				.andExpect(status().isNoContent());
+
+		verify(loanService, times(1)).deleteLoan(1L);
+	}
+
+	@Test
+	void deleteLoan_shouldReturn404_whenLoanDoesNotExist() throws Exception {
+		// Void methods require doThrow(...).when(mock).method() instead of when(...).thenThrow(...)
+		doThrow(new LoanNotFoundException("Loan not found with id: 99"))
+				.when(loanService).deleteLoan(99L);
+
+		mockMvc.perform(delete("/api/loans/99"))
+				.andExpect(status().isNotFound());
+
+		verify(loanService, times(1)).deleteLoan(99L);
 	}
 }
