@@ -3,6 +3,7 @@ package edu.Loan.Application.service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import edu.Loan.Application.dto.LoanRequestDTO;
 import edu.Loan.Application.dto.LoanResponseDTO;
@@ -14,9 +15,11 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class LoanService {
 	private final LoanRepository loanRepository;
 
+	@Transactional
 	public LoanResponseDTO createLoan(LoanRequestDTO dto) {
 
 		Loan loan = Loan.builder().applicantName(dto.getApplicantName()).monthlyIncome(dto.getMonthlyIncome())
@@ -43,14 +46,14 @@ public class LoanService {
 
 		return mapToResponse(getOrThrow(id));
 	}
-
+	@Transactional
 	public LoanResponseDTO updateLoanStatus(Long id, LoanStatusUpdateDTO dto) {
 		Loan loan = getOrThrow(id);
 		loan.setStatus(dto.getStatus());
 		Loan updated = loanRepository.save(loan);
 		return mapToResponse(updated);
 	}
-
+	@Transactional
 	public void deleteLoan(Long id) {
 		loanRepository.delete(getOrThrow(id));
 	}
